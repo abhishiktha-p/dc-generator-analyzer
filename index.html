@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>DC Generator Simulator</title>
+    <meta name="description"
+        content="Drag sliders to compute generated EMF, shunt, series and compound generator currents and power, while animated current flows through live circuit diagrams and a spinning rotor. Violet and lime workbench look. Similar to a circuit simulator or electrical machines study tool.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #ece9f4;
+            --ink: #1d1633;
+            --mut: #665e80;
+            --line: #cdc6e0;
+            --panel: #f7f5fc;
+            --stage: #251b43;
+            --st: #ebe6fb;
+            --flow: #c8f53a;
+            --acc: #5b3fd0;
+            --pink: #e5568f;
+            --amb: #e9a21a;
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #15111f;
+                --ink: #ebe6fb;
+                --mut: #a69fc0;
+                --line: #352c52;
+                --panel: #1d1730;
+                --stage: #2a1f4d;
+                --acc: #9b83ff;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #15111f;
+            --ink: #ebe6fb;
+            --mut: #a69fc0;
+            --line: #352c52;
+            --panel: #1d1730;
+            --stage: #2a1f4d;
+            --acc: #9b83ff;
+            color-scheme: dark
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 17px/1.6 Newsreader, Georgia, serif
+        }
+
+        h1,
+        h2,
+        h3,
+        button,
+        label,
+        .kv b,
+        .bar i,
+        #tip {
+            font-family: 'Bricolage Grotesque', system-ui, sans-serif
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 250px minmax(0, 1fr)
+        }
+
+        nav {
+            background: var(--stage);
+            color: var(--st);
+            padding: 28px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        nav h1 {
+            font-size: 23px;
+            line-height: 1.1;
+            margin: 0 8px 22px;
+            letter-spacing: -.02em
+        }
+
+        nav button {
+            background: none;
+            border: 0;
+            border-left: 4px solid transparent;
+            color: inherit;
+            opacity: .7;
+            text-align: left;
+            font-size: 16px;
+            padding: 10px 12px;
+            cursor: pointer;
+            border-radius: 0 4px 4px 0
+        }
+
+        nav button:hover {
+            opacity: 1;
+            background: #ffffff14
+        }
+
+        nav button[aria-current=true] {
+            opacity: 1;
+            font-weight: 700;
+            border-left-color: var(--flow);
+            background: #ffffff1f
+        }
+
+        main {
+            padding: 34px clamp(16px, 4vw, 52px) 70px
+        }
+
+        h2 {
+            font-weight: 800;
+            font-size: clamp(28px, 4vw, 46px);
+            line-height: 1.04;
+            letter-spacing: -.025em;
+            margin: 0 0 10px;
+            max-width: 20ch
+        }
+
+        .lead {
+            color: var(--mut);
+            max-width: 60ch;
+            margin: 0 0 28px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(250px, 330px) minmax(0, 1fr);
+            gap: 36px;
+            align-items: start
+        }
+
+        .ctl {
+            border-top: 3px solid var(--ink);
+            padding-top: 16px
+        }
+
+        .f {
+            margin-bottom: 16px
+        }
+
+        .f label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 4px
+        }
+
+        .f em {
+            font-style: normal;
+            color: var(--mut);
+            font-weight: 400
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            align-items: center
+        }
+
+        input[type=range] {
+            flex: 1;
+            min-width: 0;
+            accent-color: var(--acc)
+        }
+
+        input[type=number] {
+            width: 82px;
+            font: inherit;
+            font-size: 15px;
+            padding: 4px 8px;
+            border: 1.5px solid var(--line);
+            background: var(--panel);
+            color: var(--ink);
+            border-radius: 3px
+        }
+
+        .seg {
+            display: flex;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 20px
+        }
+
+        .seg button {
+            flex: 1;
+            padding: 9px 6px;
+            background: none;
+            border: 0;
+            color: var(--ink);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer
+        }
+
+        .seg button[aria-pressed=true] {
+            background: var(--ink);
+            color: var(--bg)
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--acc);
+            outline-offset: 2px
+        }
+
+        nav :focus-visible {
+            outline-color: var(--flow)
+        }
+
+        .stage {
+            background: var(--stage);
+            border-radius: 6px;
+            padding: 14px
+        }
+
+        .stage:empty {
+            display: none
+        }
+
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: auto
+        }
+
+        svg text {
+            font: 600 12px 'Bricolage Grotesque', sans-serif;
+            fill: var(--st)
+        }
+
+        .w {
+            fill: none;
+            stroke: var(--st);
+            stroke-width: 2.5;
+            opacity: .3
+        }
+
+        .f2,
+        .f {
+            fill: none
+        }
+
+        path.f {
+            stroke: var(--flow);
+            stroke-width: 5;
+            stroke-linecap: round;
+            stroke-dasharray: .1 16;
+            animation: flow 1s linear infinite;
+            transition: opacity .2s
+        }
+
+        @keyframes flow {
+            to {
+                stroke-dashoffset: -16.1
+            }
+        }
+
+        .jn {
+            fill: var(--st)
+        }
+
+        .part {
+            cursor: help
+        }
+
+        .part rect,
+        .part>circle:not(.spin) {
+            fill: var(--stage);
+            stroke: var(--st);
+            stroke-width: 2.5
+        }
+
+        .part rect.ld {
+            stroke: var(--amb);
+            stroke-dasharray: 6 4
+        }
+
+        .part:hover rect,
+        .part:hover>circle:not(.spin) {
+            stroke: var(--flow)
+        }
+
+        .spin {
+            fill: none;
+            stroke: var(--flow);
+            stroke-width: 2;
+            stroke-dasharray: 5 9;
+            transform-origin: 70px 140px;
+            animation: rot 3s linear infinite
+        }
+
+        .cl {
+            fill: var(--flow) !important
+        }
+
+        .big {
+            font-size: 20px !important
+        }
+
+        .yoke {
+            fill: none;
+            stroke: var(--st);
+            opacity: .3;
+            stroke-width: 2
+        }
+
+        .pole {
+            opacity: var(--fl, .7);
+            transition: opacity .2s
+        }
+
+        .pole.n {
+            fill: var(--pink)
+        }
+
+        .pole.s {
+            fill: #8f7cf0
+        }
+
+        .rot {
+            transform-origin: 150px 150px;
+            animation: rot var(--d, 2s) linear infinite
+        }
+
+        @keyframes rot {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .core {
+            fill: var(--stage);
+            stroke: var(--st);
+            stroke-width: 2
+        }
+
+        .dots circle {
+            fill: var(--flow)
+        }
+
+        .mark {
+            stroke: var(--st);
+            stroke-width: 3;
+            stroke-linecap: round
+        }
+
+        .read {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 18px 28px;
+            margin-top: 24px
+        }
+
+        .kv span {
+            display: block;
+            color: var(--mut);
+            font-size: 15px
+        }
+
+        .kv b {
+            display: block;
+            font-weight: 700;
+            font-size: clamp(24px, 3vw, 32px);
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums
+        }
+
+        .kv em {
+            font-style: normal;
+            font-size: .5em;
+            color: var(--mut);
+            margin-left: 5px;
+            font-weight: 500
+        }
+
+        .kv.hero {
+            grid-column: 1/-1
+        }
+
+        .kv.hero b {
+            font-size: clamp(44px, 7vw, 72px);
+            color: var(--acc);
+            letter-spacing: -.03em
+        }
+
+        .bar {
+            display: flex;
+            height: 50px;
+            margin-top: 26px;
+            border-radius: 4px;
+            overflow: hidden;
+            gap: 2px
+        }
+
+        .bar i {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 10px;
+            font-style: normal;
+            color: #fff;
+            font-weight: 600;
+            font-size: 13px;
+            line-height: 1.25;
+            overflow: hidden;
+            white-space: nowrap;
+            min-width: 0;
+            transition: flex .25s
+        }
+
+        .bar i span {
+            font-weight: 400;
+            opacity: .85;
+            font-size: 12px
+        }
+
+        .s0 {
+            background: #5b3fd0
+        }
+
+        .s1 {
+            background: #c93d7c
+        }
+
+        .s2 {
+            background: #a86d00
+        }
+
+        .note {
+            color: var(--mut);
+            margin: 12px 0 0;
+            max-width: 62ch
+        }
+
+        .tree ul {
+            list-style: none;
+            margin: 0;
+            padding: 0 0 0 22px;
+            border-left: 2px solid var(--line)
+        }
+
+        .tree>ul {
+            border: 0;
+            padding: 0
+        }
+
+        .tree li {
+            margin: 4px 0
+        }
+
+        .tree button {
+            background: var(--panel);
+            border: 1.5px solid var(--line);
+            color: var(--ink);
+            font-weight: 600;
+            font-size: 15px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            cursor: pointer
+        }
+
+        .tree button:hover {
+            border-color: var(--acc)
+        }
+
+        .tree button[aria-pressed=true] {
+            background: var(--acc);
+            border-color: var(--acc);
+            color: #fff
+        }
+
+        .info h3 {
+            font-size: 30px;
+            margin: 0 0 8px;
+            letter-spacing: -.02em
+        }
+
+        .info p {
+            max-width: 56ch;
+            margin: 0 0 16px
+        }
+
+        .go {
+            background: var(--ink);
+            color: var(--bg);
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 20px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer
+        }
+
+        #tip {
+            position: fixed;
+            pointer-events: none;
+            background: var(--ink);
+            color: var(--bg);
+            padding: 6px 11px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 13px;
+            display: none;
+            z-index: 9
+        }
+
+        @media (max-width:900px) {
+            .app {
+                grid-template-columns: 1fr
+            }
+
+            nav {
+                flex-direction: row;
+                overflow-x: auto;
+                padding: 10px;
+                align-items: center
+            }
+
+            nav h1 {
+                display: none
+            }
+
+            nav button {
+                white-space: nowrap;
+                border-left: 0;
+                border-bottom: 3px solid transparent;
+                border-radius: 4px 4px 0 0
+            }
+
+            nav button[aria-current=true] {
+                border-bottom-color: var(--flow)
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 24px
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            path.f,
+            .rot,
+            .spin {
+                animation: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <nav></nav>
+        <main></main>
+    </div>
+    <div id="tip"></div>
+    <script>
+        const $ = (s, r = document) => r.querySelector(s), fmt = (x, d = 2) => isFinite(x) ? (+x).toFixed(d) : '-';
+        const HEAD = {
+            emf: ['How much voltage does the machine generate?', 'Change poles, flux, speed and conductors. The rotor spins at a scaled-down version of your speed, and the poles brighten with flux.'],
+            types: ['How are DC generators grouped?', 'Tap any box to see how that machine is excited. Series, shunt and compound open their own simulators.'],
+            shunt: ['Where does the current split in a shunt generator?', 'The field sits across the armature, so the armature current divides into the field branch and the load. Hover any part for its current.'],
+            series: ['One loop, one current', 'The series field carries the full load current. Drag the current up and watch the voltage drops stack on top of the terminal voltage.'],
+            compound: ['Short shunt or long shunt?', 'Both machines have a series and a shunt field. They differ in where the shunt branch connects. Switch and compare the paths.'],
+            power: ['Where does the generated power go?', 'Generated power splits into delivered output and losses. If output ever exceeds generated power, the inputs cannot be physical.']
+        };
+        const TABS = [['emf', 'Generated EMF'], ['types', 'Machine layouts'], ['shunt', 'Shunt generator'], ['series', 'Series generator'], ['compound', 'Compound generator'], ['power', 'Power flow']];
+        $('nav').innerHTML = '<h1>DC Generator Simulator</h1>' + TABS.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join('');
+        $('main').innerHTML = TABS.map(([id]) => `<section id="${id}" hidden><h2>${HEAD[id][0]}</h2><p class="lead">${HEAD[id][1]}</p><div class="grid"><div class="ctl"></div><div><div class="stage"></div><div class="extra"></div></div></div></section>`).join('');
+        function show(id) { if (!TABS.some(t => t[0] === id)) id = 'emf'; document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== id); document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.t === id)) }
+        $('nav').onclick = e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.t };
+        addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+        function ctl(host, fields, cb) {
+            const v = {};
+            host.innerHTML = fields.map(f => f.o ? `<div class="seg" data-id="${f.id}">${f.o.map(o => `<button type="button" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>` : `<div class="f"><label for="r-${f.id}">${f.l}<em>${f.u}</em></label><div class="row"><input type="range" id="r-${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.v}"><input type="number" id="n-${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.v}" aria-label="${f.l}"></div></div>`).join('');
+            fields.forEach(f => {
+                if (f.o) { const g = host.querySelector(`[data-id="${f.id}"]`); const set = x => { v[f.id] = x; g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === x)) }; g.onclick = e => { const b = e.target.closest('button'); if (b) { set(b.dataset.v); cb(v) } }; set(f.v); return }
+                const r = host.querySelector('#r-' + f.id), n = host.querySelector('#n-' + f.id); v[f.id] = f.v;
+                const set = x => { if (!isFinite(x) || x <= 0 && f.min > 0) return; v[f.id] = x; r.value = x; cb(v) };
+                r.oninput = () => { n.value = r.value; set(+r.value) }; n.oninput = () => set(+n.value)
+            });
+            cb(v)
+        }
+
+        let last = { cur: {}, d: {} };
+        function flow(st, cur, d) {
+            last = { cur, d };
+            st.querySelectorAll('path.f').forEach(p => { const I = Math.abs(cur[p.dataset.k] || 0); p.style.opacity = I > .001 ? 1 : 0; p.style.animationDuration = (16.1 / (14 + Math.min(I, 150) * 1.1)) + 's' });
+            st.querySelectorAll('[data-t]').forEach(t => t.textContent = t.dataset.l + ' ' + fmt(cur[t.dataset.t]) + ' A')
+        }
+        function tip(e) {
+            const t = $('#tip'), p = e.target.closest && e.target.closest('.part'); if (!p) { t.style.display = 'none'; return }
+            const I = last.cur[p.dataset.c], dv = last.d[p.dataset.d];
+            t.textContent = p.dataset.n + (I != null ? ': ' + fmt(I) + ' A' : '') + (dv != null ? ', drop ' + fmt(dv) + ' V' : '');
+            t.style.display = 'block'; t.style.left = Math.min(e.clientX + 14, innerWidth - 190) + 'px'; t.style.top = e.clientY + 16 + 'px'
+        }
+        addEventListener('pointermove', tip); addEventListener('click', tip);
+
+        const rd = r => '<div class="read">' + r.map(x => `<div class="kv${x[3] ? ' hero' : ''}"><span>${x[0]}</span><b>${x[1]}<em>${x[2]}</em></b></div>`).join('') + '</div>';
+        const bar = a => { const t = a.reduce((s, x) => s + Math.max(x[1], 0), 0) || 1; return '<div class="bar">' + a.map((x, i) => `<i class="s${i}" title="${x[0]}" style="flex:${Math.max(x[1] / t, .004)}"><span>${x[0]}</span>${fmt(x[1], 1)} ${x[2] || 'V'}</i>`).join('') + '</div>' };
+        function topic(id, fields, svg, calc) {
+            const s = $('#' + id), st = $('.stage', s), ex = $('.extra', s); let cache = '';
+            ctl($('.ctl', s), fields, v => {
+                const h = svg(v); if (h !== cache) { st.innerHTML = h; cache = h }
+                const r = calc(v, st); ex.innerHTML = rd(r.rows) + (r.bar ? bar(r.bar) : '') + (r.note ? `<p class="note">${r.note}</p>` : ''); if (r.cur) flow(st, r.cur, r.d)
+            })
+        }
+
+        /* circuit pieces */
+        const W = (d, k) => `<path class="w" d="${d}"/><path class="f" data-k="${k}" d="${d}"/>`;
+        const res = (x, y, w, h, t, c, n, d) => `<g class="part" data-c="${c}" data-n="${n}" data-d="${d}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${t}</text></g>`;
+        const arm = '<g class="part" data-c="ia" data-n="Armature" data-d="ra"><circle cx="70" cy="140" r="30"/><circle class="spin" cx="70" cy="140" r="21"/><text class="big" x="70" y="147" text-anchor="middle">A</text></g>';
+        const load = k => `<g class="part" data-c="${k}" data-n="Load"><rect class="ld" x="390" y="110" width="60" height="60" rx="3"/><text x="420" y="145" text-anchor="middle">LOAD</text></g>`;
+        const lab = (x, y, k, l) => `<text class="cl" x="${x}" y="${y}" data-t="${k}" data-l="${l}"></text>`;
+        const jn = (x, y) => `<circle class="jn" cx="${x}" cy="${y}" r="4.5"/>`;
+        const svgw = i => `<svg viewBox="0 0 480 280" role="img" aria-label="Generator circuit with animated current">${i}</svg>`;
+
+        /* 1 EMF */
+        topic('emf', [
+            { id: 'P', l: 'Poles', u: 'P', min: 2, max: 12, step: 2, v: 4 },
+            { id: 'w', o: [['lap', 'Lap winding, A = P'], ['wave', 'Wave winding, A = 2']], v: 'lap' },
+            { id: 'fl', l: 'Flux per pole', u: 'Wb', min: .005, max: .1, step: .001, v: .02 },
+            { id: 'N', l: 'Speed', u: 'rpm', min: 100, max: 3000, step: 10, v: 1500 },
+            { id: 'Z', l: 'Total conductors', u: 'Z', min: 50, max: 1000, step: 10, v: 400 }],
+            v => {
+                const P = v.P, n = Math.min(Math.round(v.Z / 10), 60);
+                const poles = [...Array(P)].map((_, i) => `<g transform="rotate(${i * 360 / P} 150 150)"><path class="pole ${i % 2 ? 's' : 'n'}" d="M122 16h56l-6 40h-44z"/><text x="150" y="42" text-anchor="middle">${i % 2 ? 'S' : 'N'}</text></g>`).join('');
+                const dots = [...Array(n)].map((_, i) => { const a = i / n * 6.2832; return `<circle cx="${(150 + 78 * Math.cos(a)).toFixed(1)}" cy="${(150 + 78 * Math.sin(a)).toFixed(1)}" r="2.6"/>` }).join('');
+                return `<svg viewBox="0 0 300 300" style="max-height:430px" role="img" aria-label="Rotor spinning between poles"><circle class="yoke" cx="150" cy="150" r="141"/>${poles}<g class="rot"><circle class="core" cx="150" cy="150" r="88"/><g class="dots">${dots}</g><path class="mark" d="M150 150V72"/></g></svg>`
+            },
+            (v, st) => {
+                const A = v.w === 'lap' ? v.P : 2, eg = v.fl * v.P * v.N * v.Z / (60 * A);
+                st.style.setProperty('--d', Math.min(30, Math.max(.25, 3000 / v.N)) + 's'); st.style.setProperty('--fl', (.3 + .7 * (v.fl - .005) / .095).toFixed(2));
+                return {
+                    rows: [['Generated EMF', fmt(eg), 'V', 1], ['Parallel paths', A, 'A'], ['Speed', v.N, 'rpm']],
+                    note: `Eg = (${v.fl} × ${v.P} × ${v.N} × ${v.Z}) ÷ (60 × ${A}) = ${fmt(eg)} V. Doubling either the flux or the speed doubles the voltage.`
+                }
+            });
+
+        /* 2 Layouts */
+        (() => {
+            const T = {
+                dc: ['DC generator', 'Turns mechanical rotation into direct current. How the field winding is excited decides how the terminal voltage behaves as the load changes.'],
+                sep: ['Separately excited', 'The field winding is fed by an independent DC source, so the flux does not depend on the load.'],
+                self: ['Self excited', 'The machine feeds its own field winding. Residual magnetism in the poles gets the voltage building from rest.'],
+                series: ['Series generator', 'The field winding is in series with the armature and load, so Ia = Ise = IL. Voltage rises with load until the iron saturates.', 'series'],
+                shunt: ['Shunt generator', 'The field winding is across the armature, so Ia = IL + Ish. Voltage sags slightly as load grows.', 'shunt'],
+                comp: ['Compound generator', 'Carries both fields. Short shunt connects the shunt across the armature only. Long shunt connects it across armature plus series field.', 'compound']
+            };
+            const s = $('#types'), b = (k) => `<button data-k="${k}">${T[k][0]}</button>`;
+            $('.ctl', s).innerHTML = `<div class="tree"><ul><li>${b('dc')}<ul><li>${b('sep')}</li><li>${b('self')}<ul><li>${b('series')}</li><li>${b('shunt')}</li><li>${b('comp')}</li></ul></li></ul></li></ul></div>`;
+            const pick = k => {
+                $('.ctl', s).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === k)); const t = T[k];
+                $('.extra', s).innerHTML = `<div class="info"><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<button class="go" data-go="${t[2]}">Open the ${t[0].toLowerCase()} simulator</button>` : ''}</div>`
+            };
+            $('.ctl', s).onclick = e => { const x = e.target.closest('button'); if (x) pick(x.dataset.k) };
+            $('.extra', s).onclick = e => { const x = e.target.closest('[data-go]'); if (x) location.hash = x.dataset.go }; pick('dc')
+        })();
+
+        /* 3 Shunt */
+        topic('shunt', [
+            { id: 'Vt', l: 'Terminal voltage', u: 'V', min: 50, max: 500, step: 1, v: 220 },
+            { id: 'Rsh', l: 'Shunt field resistance', u: 'Ω', min: 20, max: 500, step: 1, v: 110 },
+            { id: 'Rl', l: 'Load resistance', u: 'Ω', min: 1, max: 100, step: .5, v: 11 },
+            { id: 'Ra', l: 'Armature resistance', u: 'Ω', min: .05, max: 2, step: .05, v: .5 }],
+            () => svgw(W('M70 110V50H250', 'ia') + W('M250 230H70V170', 'ia') + W('M250 50V230', 'ish') + W('M250 50H420V110', 'il') + W('M420 170V230H250', 'il') + jn(250, 50) + jn(250, 230) + res(232, 100, 36, 80, 'Rsh', 'ish', 'Shunt field', '') + arm + load('il') + lab(100, 40, 'ia', 'Ia') + lab(276, 150, 'ish', 'Ish') + lab(330, 40, 'il', 'IL')),
+            v => {
+                const ish = v.Vt / v.Rsh, il = v.Vt / v.Rl, ia = il + ish, eg = v.Vt + ia * v.Ra;
+                return {
+                    cur: { ia, ish, il }, d: { ra: ia * v.Ra }, rows: [['Generated EMF', fmt(eg), 'V', 1], ['Shunt field current', fmt(ish), 'A'], ['Load current', fmt(il), 'A'], ['Armature current', fmt(ia), 'A']],
+                    bar: [['Terminal voltage', v.Vt], ['Armature drop Ia·Ra', ia * v.Ra]], note: 'Eg = Vt + Ia·Ra. The bar shows how much of the generated voltage reaches the terminals.'
+                }
+            });
+
+        /* 4 Series */
+        topic('series', [
+            { id: 'Vt', l: 'Terminal voltage', u: 'V', min: 50, max: 500, step: 1, v: 240 },
+            { id: 'Ia', l: 'Armature (line) current', u: 'A', min: 0, max: 100, step: .5, v: 20 },
+            { id: 'Ra', l: 'Armature resistance', u: 'Ω', min: .05, max: 2, step: .05, v: .4 },
+            { id: 'Rse', l: 'Series field resistance', u: 'Ω', min: .05, max: 1, step: .05, v: .2 }],
+            () => svgw(W('M70 110V50H420V110', 'ia') + W('M420 170V230H70V170', 'ia') + res(190, 38, 80, 24, 'Rse', 'ia', 'Series field', 'rse') + arm + load('ia') + lab(160, 90, 'ia', 'Ia = Ise = IL')),
+            v => {
+                const eg = v.Vt + v.Ia * (v.Ra + v.Rse);
+                return {
+                    cur: { ia: v.Ia }, d: { ra: v.Ia * v.Ra, rse: v.Ia * v.Rse }, rows: [['Generated EMF', fmt(eg), 'V', 1], ['Common current', fmt(v.Ia), 'A']],
+                    bar: [['Terminal voltage', v.Vt], ['Armature drop', v.Ia * v.Ra], ['Series field drop', v.Ia * v.Rse]], note: 'Eg = Vt + Ia(Ra + Rse). Raise the current and the two drops grow while the terminal voltage stays put.'
+                }
+            });
+
+        /* 5 Compound */
+        const SHORT = svgw(W('M70 110V50H190', 'ia') + W('M190 230H70V170', 'ia') + W('M190 50V230', 'ish') + W('M190 50H420V110', 'il') + W('M420 170V230H190', 'il') + jn(190, 50) + jn(190, 230) + res(172, 100, 36, 80, 'Rsh', 'ish', 'Shunt field', '') + res(270, 38, 70, 24, 'Rse', 'il', 'Series field', 'rse') + arm + load('il') + lab(90, 40, 'ia', 'Ia') + lab(216, 150, 'ish', 'Ish') + lab(250, 90, 'il', 'Ise = IL'));
+        const LONG = svgw(W('M70 110V50H340', 'ia') + W('M340 230H70V170', 'ia') + W('M340 50V230', 'ish') + W('M340 50H420V110', 'il') + W('M420 170V230H340', 'il') + jn(340, 50) + jn(340, 230) + res(150, 38, 70, 24, 'Rse', 'ia', 'Series field', 'rse') + res(322, 100, 36, 80, 'Rsh', 'ish', 'Shunt field', '') + arm + load('il') + lab(90, 90, 'ia', 'Ia = Ise') + lab(366, 150, 'ish', 'Ish') + lab(362, 40, 'il', 'IL'));
+        topic('compound', [
+            { id: 't', o: [['short', 'Short shunt'], ['long', 'Long shunt']], v: 'short' },
+            { id: 'Vt', l: 'Terminal voltage', u: 'V', min: 50, max: 500, step: 1, v: 230 },
+            { id: 'IL', l: 'Load current', u: 'A', min: 1, max: 200, step: 1, v: 40 },
+            { id: 'Ra', l: 'Armature resistance', u: 'Ω', min: .01, max: .5, step: .01, v: .05 },
+            { id: 'Rse', l: 'Series field resistance', u: 'Ω', min: .01, max: .5, step: .01, v: .1 },
+            { id: 'Rsh', l: 'Shunt field resistance', u: 'Ω', min: 20, max: 300, step: 1, v: 100 }],
+            v => v.t === 'short' ? SHORT : LONG,
+            v => {
+                let ish, ia, ise, eg;
+                if (v.t === 'short') { ise = v.IL; ish = (v.Vt + ise * v.Rse) / v.Rsh; ia = v.IL + ish; eg = v.Vt + ia * v.Ra + ise * v.Rse }
+                else { ish = v.Vt / v.Rsh; ia = v.IL + ish; ise = ia; eg = v.Vt + ia * (v.Ra + v.Rse) }
+                return {
+                    cur: { ia, ish, il: v.IL }, d: { ra: ia * v.Ra, rse: ise * v.Rse }, rows: [['Generated EMF', fmt(eg), 'V', 1], ['Shunt field current', fmt(ish, 3), 'A'], ['Armature current', fmt(ia, 3), 'A'], ['Series field current', fmt(ise, 3), 'A']],
+                    bar: [['Terminal voltage', v.Vt], ['Armature drop', ia * v.Ra], ['Series field drop', ise * v.Rse]],
+                    note: v.t === 'short' ? 'Short shunt: the shunt branch sees the terminal voltage plus the series drop, so Ish = (Vt + Ise·Rse) ÷ Rsh.' : 'Long shunt: the shunt branch sits across the output terminals, so Ish = Vt ÷ Rsh and the armature carries the series current.'
+                }
+            });
+
+        /* 6 Power */
+        topic('power', [
+            { id: 'Eg', l: 'Generated EMF', u: 'V', min: 50, max: 500, step: 1, v: 240 },
+            { id: 'Ia', l: 'Armature current', u: 'A', min: 1, max: 200, step: 1, v: 50 },
+            { id: 'Vt', l: 'Terminal voltage', u: 'V', min: 50, max: 500, step: 1, v: 220 },
+            { id: 'IL', l: 'Load current', u: 'A', min: 1, max: 200, step: 1, v: 40 }],
+            () => '',
+            v => {
+                const pg = v.Eg * v.Ia, po = v.Vt * v.IL, loss = pg - po, bad = loss < 0;
+                return {
+                    rows: [['Generated power', fmt(pg, 0), 'W', 1], ['Output power', fmt(po, 0), 'W'], ['Losses', bad ? '-' : fmt(loss, 0), 'W'], ['Efficiency', bad ? '-' : fmt(po / pg * 100, 1), '%']],
+                    bar: bad ? [['Output power', po, 'W']] : [['Output power Pout', po, 'W'], ['Losses', loss, 'W']],
+                    note: bad ? 'Output power is larger than generated power. Check that Vt is not above Eg and IL is not above Ia.' : 'Pg = Eg·Ia is made inside the armature. Pout = Vt·IL is what reaches the load. The gap is copper and field loss.'
+                }
+            });
+
+        show(location.hash.slice(1));
+    </script>
+</body>
+
+</html>

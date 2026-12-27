@@ -2,6 +2,8 @@
 
 An interactive single-file electrical machines workbench for exploring DC generator EMF, excitation layouts, circuit currents, voltage drops, and power flow with animated SVG diagrams.
 
+<img width="1895" height="907" alt="img" src="https://github.com/user-attachments/assets/61256d22-fa77-4701-a85d-61676814740e" />
+
 ## Features
 
 - **Generated EMF Simulator:** Adjust poles, lap/wave winding paths, flux per pole, speed, and conductors with a spinning rotor and pole-flux brightness cues.
